@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { DollarSign, AlertTriangle, CheckCircle } from 'lucide-react';
+import { IndianRupee, AlertTriangle, CheckCircle } from 'lucide-react';
 import Card from '../ui/Card';
 import Input from '../ui/Input';
 import Button from '../ui/Button';
@@ -41,7 +41,7 @@ const BudgetCard = ({ budget, onUpdateBudget, totalExpenses }) => {
     <Card>
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-xl font-bold text-gray-800 flex items-center gap-2">
-          <DollarSign className="w-6 h-6 text-indigo-600" />
+          <IndianRupee className="w-6 h-6 text-indigo-600" />
           Monthly Budget
         </h2>
         {budget > 0 && !isEditing && (

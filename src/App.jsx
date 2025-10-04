@@ -1,8 +1,10 @@
 import { useState } from 'react';
-import { TrendingUp, TrendingDown, DollarSign } from 'lucide-react';
+import { ClerkProvider, SignedIn, SignedOut, RedirectToSignIn, useUser } from '@clerk/clerk-react';
+import { TrendingUp, TrendingDown, IndianRupee } from 'lucide-react';
 import AppLayout from './components/layout/AppLayout';
 import Header from './components/layout/Header';
 import NavigationTabs from './components/layout/NavigationTabs';
+import BottomNavigation from './components/layout/BottomNavigation';
 import StatCard from './components/dashboard/StatCard';
 import Card from './components/ui/Card';
 import Toast from './components/ui/Toast';
@@ -17,7 +19,14 @@ import { TransactionProvider, useTransactions } from './context/TransactionConte
 import { BudgetProvider, useBudget } from './context/BudgetContext';
 import { formatCurrency } from './utils/calculations';
 
-function AppContent() {
+// Import Clerk publishable key from environment
+const PUBLISHABLE_KEY = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
+
+if (!PUBLISHABLE_KEY) {
+  throw new Error('Missing Clerk Publishable Key');
+}
+
+function AuthenticatedApp() {
   const [activeTab, setActiveTab] = useState('dashboard');
   const [toast, setToast] = useState(null);
   const [deleteModal, setDeleteModal] = useState({ isOpen: false, transactionId: null });
@@ -63,7 +72,15 @@ function AppContent() {
     <AppLayout>
       <Header balance={balance} />
       
+      {/* Desktop Navigation */}
       <NavigationTabs 
+        activeTab={activeTab} 
+        setActiveTab={setActiveTab} 
+        tabs={tabs}
+      />
+      
+      {/* Mobile Bottom Navigation */}
+      <BottomNavigation 
         activeTab={activeTab} 
         setActiveTab={setActiveTab} 
         tabs={tabs}
@@ -89,7 +106,7 @@ function AppContent() {
             <StatCard
               title="Net Balance"
               value={formatCurrency(balance)}
-              icon={DollarSign}
+              icon={IndianRupee}
               iconColor={balance >= 0 ? 'text-green-600' : 'text-red-600'}
             />
           </div>
@@ -163,13 +180,31 @@ function AppContent() {
   );
 }
 
+function AppContent() {
+  return (
+    <>
+      {/* Show content only when user is signed in */}
+      <SignedIn>
+        <TransactionProvider>
+          <BudgetProvider>
+            <AuthenticatedApp />
+          </BudgetProvider>
+        </TransactionProvider>
+      </SignedIn>
+      
+      {/* Redirect to sign-in when user is not authenticated */}
+      <SignedOut>
+        <RedirectToSignIn />
+      </SignedOut>
+    </>
+  );
+}
+
 function App() {
   return (
-    <TransactionProvider>
-      <BudgetProvider>
-        <AppContent />
-      </BudgetProvider>
-    </TransactionProvider>
+    <ClerkProvider publishableKey={PUBLISHABLE_KEY}>
+      <AppContent />
+    </ClerkProvider>
   );
 }
 
