@@ -9,7 +9,12 @@ import Toast from './components/ui/Toast';
 import Modal from './components/ui/Modal';
 import TransactionForm from './components/transactions/TransactionForm';
 import TransactionList from './components/transactions/TransactionList';
+import BudgetCard from './components/dashboard/BudgetCard';
+import CategoryChart from './components/dashboard/CategoryChart';
+import RecentTransactions from './components/dashboard/RecentTransactions';
+import SpendingInsights from './components/dashboard/SpendingInsights';
 import { TransactionProvider, useTransactions } from './context/TransactionContext';
+import { BudgetProvider, useBudget } from './context/BudgetContext';
 import { formatCurrency } from './utils/calculations';
 
 function AppContent() {
@@ -25,6 +30,8 @@ function AppContent() {
     totalExpenses,
     balance
   } = useTransactions();
+
+  const { budget, updateBudget } = useBudget();
 
   const tabs = [
     { id: 'dashboard', label: 'Dashboard' },
@@ -69,42 +76,50 @@ function AppContent() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <StatCard
               title="Total Income"
-              value={`$${totalIncome.toFixed(2)}`}
+              value={formatCurrency(totalIncome)}
               icon={TrendingUp}
               iconColor="text-green-600"
             />
             <StatCard
               title="Total Expenses"
-              value={`$${totalExpenses.toFixed(2)}`}
+              value={formatCurrency(totalExpenses)}
               icon={TrendingDown}
               iconColor="text-red-600"
             />
             <StatCard
               title="Net Balance"
-              value={`$${balance.toFixed(2)}`}
+              value={formatCurrency(balance)}
               icon={DollarSign}
               iconColor={balance >= 0 ? 'text-green-600' : 'text-red-600'}
             />
           </div>
 
-          {/* Welcome Message */}
-          <Card>
-            <h2 className="text-2xl font-bold text-gray-800 mb-4">Welcome to Daily Finance Manager! 🎉</h2>
-            <p className="text-gray-600 mb-4">
-              Your financial management system is ready. Here's what you can do:
-            </p>
-            <ul className="list-disc list-inside space-y-2 text-gray-600">
-              <li>Track your income and expenses</li>
-              <li>Set and monitor budgets</li>
-              <li>Analyze spending by category</li>
-              <li>View transaction history</li>
-            </ul>
-            <div className="mt-6 p-4 bg-blue-50 rounded-lg">
-              <p className="text-sm text-blue-800">
-                <strong>Next Steps:</strong> Complete your Supabase setup in the .env.local file to enable data persistence and full functionality.
-              </p>
-            </div>
-          </Card>
+          {/* Budget Management */}
+          <BudgetCard
+            budget={budget}
+            onUpdateBudget={updateBudget}
+            totalExpenses={totalExpenses}
+          />
+
+          {/* Financial Insights */}
+          <SpendingInsights
+            transactions={transactions}
+            budget={budget}
+            totalIncome={totalIncome}
+            totalExpenses={totalExpenses}
+          />
+
+          {/* Two Column Layout */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Category Breakdown */}
+            <CategoryChart transactions={transactions} />
+
+            {/* Recent Transactions */}
+            <RecentTransactions
+              transactions={transactions}
+              onViewAll={() => setActiveTab('history')}
+            />
+          </div>
         </div>
       )}
 
@@ -151,7 +166,9 @@ function AppContent() {
 function App() {
   return (
     <TransactionProvider>
-      <AppContent />
+      <BudgetProvider>
+        <AppContent />
+      </BudgetProvider>
     </TransactionProvider>
   );
 }
