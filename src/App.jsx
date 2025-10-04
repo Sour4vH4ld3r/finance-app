@@ -5,20 +5,52 @@ import Header from './components/layout/Header';
 import NavigationTabs from './components/layout/NavigationTabs';
 import StatCard from './components/dashboard/StatCard';
 import Card from './components/ui/Card';
+import Toast from './components/ui/Toast';
+import Modal from './components/ui/Modal';
+import TransactionForm from './components/transactions/TransactionForm';
+import TransactionList from './components/transactions/TransactionList';
+import { TransactionProvider, useTransactions } from './context/TransactionContext';
+import { formatCurrency } from './utils/calculations';
 
-function App() {
+function AppContent() {
   const [activeTab, setActiveTab] = useState('dashboard');
-
-  // Sample data
-  const balance = 2450.75;
-  const totalIncome = 5000;
-  const totalExpenses = 2549.25;
+  const [toast, setToast] = useState(null);
+  const [deleteModal, setDeleteModal] = useState({ isOpen: false, transactionId: null });
+  
+  const {
+    transactions,
+    addTransaction,
+    deleteTransaction,
+    totalIncome,
+    totalExpenses,
+    balance
+  } = useTransactions();
 
   const tabs = [
     { id: 'dashboard', label: 'Dashboard' },
     { id: 'add', label: 'Add Transaction' },
     { id: 'history', label: 'History' }
   ];
+
+  const showToast = (message, type = 'success') => {
+    setToast({ message, type });
+  };
+
+  const handleAddTransaction = (transaction) => {
+    addTransaction(transaction);
+    showToast('Transaction added successfully!');
+    setActiveTab('dashboard');
+  };
+
+  const handleDeleteClick = (id) => {
+    setDeleteModal({ isOpen: true, transactionId: id });
+  };
+
+  const handleDeleteConfirm = () => {
+    deleteTransaction(deleteModal.transactionId);
+    setDeleteModal({ isOpen: false, transactionId: null });
+    showToast('Transaction deleted successfully!');
+  };
 
   return (
     <AppLayout>
@@ -78,24 +110,49 @@ function App() {
 
       {/* Add Transaction Tab */}
       {activeTab === 'add' && (
-        <Card>
-          <h2 className="text-2xl font-bold text-gray-800 mb-4">Add New Transaction</h2>
-          <p className="text-gray-600">
-            Transaction form will be implemented in Phase 3.
-          </p>
-        </Card>
+        <TransactionForm onSubmit={handleAddTransaction} />
       )}
 
       {/* History Tab */}
       {activeTab === 'history' && (
-        <Card>
-          <h2 className="text-2xl font-bold text-gray-800 mb-4">Transaction History</h2>
-          <p className="text-gray-600">
-            Transaction history will be implemented in Phase 3.
-          </p>
-        </Card>
+        <TransactionList
+          transactions={transactions}
+          onDelete={handleDeleteClick}
+          onAddClick={() => setActiveTab('add')}
+        />
       )}
+
+      {/* Toast Notifications */}
+      {toast && (
+        <Toast
+          message={toast.message}
+          type={toast.type}
+          onClose={() => setToast(null)}
+        />
+      )}
+
+      {/* Delete Confirmation Modal */}
+      <Modal
+        isOpen={deleteModal.isOpen}
+        onClose={() => setDeleteModal({ isOpen: false, transactionId: null })}
+        onConfirm={handleDeleteConfirm}
+        title="Delete Transaction"
+        confirmText="Delete"
+        confirmVariant="danger"
+      >
+        <p className="text-gray-600">
+          Are you sure you want to delete this transaction? This action cannot be undone.
+        </p>
+      </Modal>
     </AppLayout>
+  );
+}
+
+function App() {
+  return (
+    <TransactionProvider>
+      <AppContent />
+    </TransactionProvider>
   );
 }
 
